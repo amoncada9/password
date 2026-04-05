@@ -1,0 +1,73 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: /users/{userId}
+    // Fields:
+    //   - email: string (required, email)
+    //   - displayName: string (optional)
+    //   - photoURL: string (optional)
+    //   - createdAt: timestamp (required)
+    //
+    // Collection: /users/{userId}/passwords/{passwordId}
+    // Fields:
+    //   - title: string (required, 1-100 chars)
+    //   - url: string (optional, URL)
+    //   - username: string (required, 1-100 chars)
+    //   - encryptedPassword: string (required, 1-2000 chars)
+    //   - category: string (optional, enum)
+    //   - createdAt: timestamp (required)
+    //   - updatedAt: timestamp (required)
+    //
+    // ===============================================================
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidUrl(url) {
+      return url == "" || (url is string && (url.matches("^https://.*") || url.matches("^http://.*")));
+    }
+
+    // Domain Validators
+    function isValidUser(data) {
+      return data.keys().hasAll(['email', 'createdAt']) &&
+             isValidEmail(data.email) &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidPasswordEntry(data) {
+      return data.keys().hasAll(['title', 'username', 'encryptedPassword', 'createdAt', 'updatedAt']) &&
+             data.title is string && data.title.size() > 0 && data.title.size() <= 100 &&
+             data.username is string && data.username.size() > 0 && data.username.size() <= 100 &&
+             data.encryptedPassword is string && data.encryptedPassword.size() > 0 && data.encryptedPassword.size() <= 2000 &&
+             (!('url' in data) || isValidUrl(data.url)) &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp;
+    }
+
+    // Rules
+    match /users/{userId} {
+      allow read, write: if isOwner(userId);
+      
+      match /passwords/{passwordId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidPasswordEntry(request.resource.data);
+        allow update: if isOwner(userId) && isValidPasswordEntry(request.resource.data);
+        allow delete: if isOwner(userId);
+      }
+    }
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "name": "G-Pass Manager",
+  "description": "A secure, responsive password manager inspired by Google's design, featuring encrypted storage and advanced search for PC and Android.",
+  "requestFramePermissions": []
+}

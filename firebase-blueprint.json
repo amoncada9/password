@@ -1,0 +1,41 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile information",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "createdAt"]
+    },
+    "PasswordEntry": {
+      "title": "Password Entry",
+      "description": "An encrypted password entry",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Site or service name" },
+        "url": { "type": "string", "description": "Website URL" },
+        "username": { "type": "string", "description": "Username or email for the service" },
+        "encryptedPassword": { "type": "string", "description": "The AES-encrypted password" },
+        "category": { "type": "string", "enum": ["Social", "Work", "Finance", "Entertainment", "Other"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "username", "encryptedPassword", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profile data"
+    },
+    "/users/{userId}/passwords/{passwordId}": {
+      "schema": "PasswordEntry",
+      "description": "Encrypted password entries for the user"
+    }
+  }
+}
